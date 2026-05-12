@@ -71,4 +71,44 @@ class Manager:
             )
         for tenant in tenants_in_apartment ] 
     
+    def find_apartments_without_bills(self,apartment_key: str = None,year: int = None,month: int = None):
+        if month is not None and (month < 1 or month > 12):
+            raise ValueError("Month must be between 1 and 12")
+        apartments_to_check = ([apartment_key] if apartment_key is not None else list(self.apartments.keys()))
+        missing_bills = []
+        for apartment in apartments_to_check:
+            if apartment not in self.apartments:
+                continue
+            has_bill = any(
+                bill.apartment == apartment
+                and (
+                    year is None
+                    or bill.settlement_year == year
+                )
+                and (
+                    month is None
+                    or bill.settlement_month == month
+                )
+                for bill in self.bills
+            )
+            if not has_bill:
+                missing_bills.append(apartment)
+        return missing_bills
     
+    def get_annual_report(self, year: int):
+        total_costs = sum(
+        bill.amount_pln
+        for bill in self.bills
+        if bill.settlement_year == year
+        )
+        total_income = sum(
+        transfer.amount_pln
+        for transfer in self.transfers
+        if transfer.settlement_year == year
+        )
+        return {
+        "year": year,
+        "total_costs_pln": total_costs,
+        "total_income_pln": total_income,
+        "balance_pln": total_income - total_costs
+        }
